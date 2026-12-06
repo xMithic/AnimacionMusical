@@ -1,12 +1,25 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visor 3D</title>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>/*TITLE*/</title>
+<meta name="description" content="Escena 3D interactiva con música y letras sincronizadas.">
+<meta property="og:type" content="website"><meta property="og:title" content="/*TITLE*/"><meta property="og:description" content="Escena 3D interactiva con música y letras sincronizadas."><meta name="twitter:card" content="summary">
 <style>{{inline:css}}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#efeeeb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/icon-192.png"></head><body><canvas id="c"></canvas><div id="t"></div><div id="ui"></div><div id="cr"></div><div id="ld"></div><div id="mh"></div><div id="lyr" class="idle"><div id="lcd"><img alt=""><div class="i"><b></b><span></span></div></div><div id="lyb"><div class="ly ph"><div class="tx"></div></div></div><i class="hd nw" data-h="nw"></i><i class="hd ne" data-h="ne"></i><i class="hd sw" data-h="sw"></i><i class="hd se" data-h="se"></i></div>
-<div id="start-overlay"><button id="play-btn" title="Reproducir"><span class="play-icon" aria-hidden="true">▶</span><span>ENTRAR</span></button><div id="start-loading" class="start-loading" aria-live="polite"><span class="loading-spinner" aria-hidden="true"></span><span id="start-loading-text" class="loading-text">Cargando...</span></div></div>
+<script>
+/* Ayudas mínimas (clásico, antes de todo lo demás):
+   · PMO  = origen de destino para postMessage con el panel (la vista previa del admin es un iframe del mismo origen; con file:// o about:srcdoc el origen es opaco y solo vale '*')
+   · fatal(msg)  = error que impide ver la escena (pantalla completa)
+   · notice(msg) = aviso temporal que no bloquea */
+(function(){var W=window;W.PMO=/^https?:$/.test(location.protocol)&&location.origin!=='null'?location.origin:'*';
+W.fatal=function(m){var s=document.getElementById('start-overlay');if(s)s.remove();var d=document.getElementById('fatal');if(!d){d=document.createElement('div');d.id='fatal';d.setAttribute('role','alert');document.body.append(d)}d.textContent=m};
+W.notice=function(m){var d=document.getElementById('notice');if(!d){d=document.createElement('div');d.id='notice';d.setAttribute('role','status');document.body.append(d)}d.textContent=m;d.classList.add('on');clearTimeout(W.notice.t);W.notice.t=setTimeout(function(){d.classList.remove('on')},9000)}})();
+</script>
+<script type="importmap">{"imports":{"three":"{{three}}build/three.module.js","three/addons/":"{{three}}examples/jsm/"}}</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#efeeeb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/icon-192.png"></head><body><noscript><p style="font:600 15px/1.5 system-ui,sans-serif;padding:24px;text-align:center">Este visor necesita JavaScript para funcionar.</p></noscript><canvas id="c" role="img" aria-label="Escena 3D interactiva"></canvas><div id="t"></div><div id="ui"></div><div id="cr"></div><div id="ld"></div><div id="mh" role="status" aria-live="polite"></div><div id="lyr" class="idle"><div id="lcd"><img alt=""><div class="i"><b></b><span></span></div></div><div id="lyb"><div class="ly ph"><div class="tx"></div></div></div><i class="hd nw" data-h="nw"></i><i class="hd ne" data-h="ne"></i><i class="hd sw" data-h="sw"></i><i class="hd se" data-h="se"></i></div>
+<div id="start-overlay" role="dialog" aria-label="Pantalla de inicio"><button id="play-btn" title="Reproducir"><span class="play-icon" aria-hidden="true">▶</span><span>ENTRAR</span></button><div id="start-loading" class="start-loading" aria-live="polite"><span class="loading-spinner" aria-hidden="true"></span><span id="start-loading-text" class="loading-text">Cargando...</span></div></div>
 <script id="cfg" type="application/json">/*CFG*/</script>
 <script id="mdl" type="application/json">/*MODELS*/</script>
 <script id="anm" type="application/json">/*ANIMS*/</script>
 <script>
 {{inline:js/lyrics.js}}</script>
-<script type="module">
-{{inline:js/scene}}</script><script>if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA service worker:",e)));}</script></body></html>
+<script type="module" onerror="fatal('No se pudo cargar el visor 3D. Revisa tu conexión a internet e inténtalo de nuevo.')">
+{{inline:js/scene}}</script><script>if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").then(()=>navigator.serviceWorker.ready).then(reg=>{
+/* Con el service worker ya activo, se le pasan las URL que esta visita ha usado (three.js, modelos, música) para que queden en caché y la PWA abra sin conexión desde la 2.ª visita */
+setTimeout(()=>{try{const sw=reg.active||navigator.serviceWorker.controller;if(sw)sw.postMessage({k:"warm",urls:performance.getEntriesByType("resource").map(e=>e.name)})}catch(_){}},6000)}).catch(e=>console.warn("PWA service worker:",e))})}</script></body></html>

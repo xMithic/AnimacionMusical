@@ -13,8 +13,8 @@ let tc,sel=null,edit=false,justDrag=false;
 function initTC(){if(tc)return;tc=new TransformControls(cam,R.domElement);S.add(tc.getHelper());
   tc.addEventListener('dragging-changed',e=>{ctl.enabled=!e.value;if(e.value)justDrag=true});
   tc.addEventListener('objectChange',()=>{const w=tc.object;if(!w)return;w.scale.setScalar(w.scale.x);const d=180/Math.PI;
-    parent.postMessage({k:'xf',id:sel,pos:[w.position.x,w.position.y,w.position.z].map(r2),rot:[w.rotation.x,w.rotation.y,w.rotation.z].map(x=>r2(x*d)),s:r2(w.scale.x)},'*')});
+    parent.postMessage({k:'xf',id:sel,pos:[w.position.x,w.position.y,w.position.z].map(r2),rot:[w.rotation.x,w.rotation.y,w.rotation.z].map(x=>r2(x*d)),s:r2(w.scale.x)},PMO)});
   R.domElement.addEventListener('click',e=>{if(justDrag){justDrag=false;return}
     const r=R.domElement.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
     const h=rc.intersectObjects(root.children.filter(w=>w.visible),true)[0];if(!h)return;let o=h.object;while(o.parent!==root)o=o.parent;
-    const id=Object.keys(items).find(i=>items[i].w===o);if(id){sel=id;apply();parent.postMessage({k:'pick',id},'*')}})}
+    const id=Object.keys(items).find(i=>items[i].w===o);if(id){sel=id;apply();parent.postMessage({k:'pick',id},PMO)}})}

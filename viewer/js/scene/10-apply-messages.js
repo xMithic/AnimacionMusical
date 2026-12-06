@@ -12,4 +12,4 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data||{};
     for(const k in L2.a){LIB.a[k]=L2.a[k];for(const i in items){const it=items[i];if(it.xc)delete it.xc[k];if(it.xe)delete it.xe[k]}}
     for(const i in items)items[i].k=null;apply()}}
   else if(m.k==='view'){const v=cfg.views[m.i];if(v)goView(v)}
-  else if(m.k==='cap'){const t=ctl.target,p=cam.position;parent.postMessage({k:'cam',pos:[p.x,p.y,p.z].map(r2),target:[t.x,t.y,t.z].map(r2),fov:r2(cam.fov)},'*')}});
+  else if(m.k==='cap'){const t=ctl.target,p=cam.position;parent.postMessage({k:'cam',pos:[p.x,p.y,p.z].map(r2),target:[t.x,t.y,t.z].map(r2),fov:r2(cam.fov)},PMO)}});

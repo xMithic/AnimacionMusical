@@ -1,10 +1,22 @@
 {
   "name": "visor3dmusical",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Visor 3D interactivo con música y letras sincronizadas, más su panel de administración.",
+  "engines": { "node": ">=18" },
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "node tools/build.mjs --check"
+    "check": "node tools/build.mjs --check",
+    "test": "node --test tests/sw.test.mjs tests/admin-publish.test.mjs tests/build.test.mjs",
+    "serve": "node tools/serve.mjs",
+    "audio": "node tools/compress-audio.mjs",
+    "vendor": "node tools/vendor.mjs",
+    "hooks": "git config core.hooksPath tools/hooks"
+  },
+  "devDependencies": {
+    "three": "0.170.0"
+  },
+  "visor3d": {
+    "three": "cdn"
   }
 }

@@ -2,7 +2,8 @@
 async function scan(){fcache={};texIdx=null;files=[];ENT={};
 for await(const [n,h] of dir.entries()){
  if(h.kind==='file'&&/\.(glb|gltf|zip|pmx|pmd)$/i.test(n)){files.push(n);ENT[n]=()=>fhToGlb(h,dir)}
- else if(h.kind==='directory'&&!n.startsWith('.')){try{for await(const [n2,h2] of h.entries())if(h2.kind==='file'&&/\.(gltf|glb|pmx|pmd)$/i.test(n2)){const k=n+'/'+n2;files.push(k);ENT[k]=()=>fhToGlb(h2,h);break}}catch(e){}}}
+ else if(h.kind==='directory'&&!n.startsWith('.')){try{const all=n.toLowerCase()==='models'; /* models/ = salida de «Publicar» (sin incrustar): se listan todos sus modelos; en otras carpetas solo el primero */
+ for await(const [n2,h2] of h.entries())if(h2.kind==='file'&&(all?/\.(gltf|glb|zip|pmx|pmd)$/i:/\.(gltf|glb|pmx|pmd)$/i).test(n2)){const k=n+'/'+n2;files.push(k);ENT[k]=()=>fhToGlb(h2,h);if(!all)break}}catch(e){}}}
 files.sort();await scanMusic();await scanAnim()}
 async function fbuf(n){return fcache[n]||(fcache[n]=await ENT[n]())}
 async function pickDir(){try{dir=await showDirectoryPicker({mode:'readwrite'})}catch(e){return}

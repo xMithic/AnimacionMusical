@@ -1,7 +1,7 @@
 /* Escena 3D · animación por modelo y aplicación de la configuración a la escena (se concatena con las demás partes de scene/ en un único módulo; ver README) */
 const uiEl=$('ui');uiEl.setAttribute('role','group');uiEl.setAttribute('aria-label','Controles del visor');
 let uiKey='',crKey=null,lyCfg=null;
-const rep=(k,e)=>{console.error(k,e);if(parent!==window)parent.postMessage({k:'rig',err:k+': '+((e&&e.message)||e)},'*')};
+const rep=(k,e)=>{console.error(k,e);if(parent!==window)parent.postMessage({k:'rig',err:k+': '+((e&&e.message)||e)},PMO)};
 const LOOP1=THREE.LoopOnce,LOOPN=THREE.LoopRepeat;
 function setAnim(it,m){const an=m.anim||'',k=an+'|'+m.speed+'|'+m.loop;if(it.k===k)return;
   /* misma animación: solo cambia velocidad/repetición, sin reiniciar */

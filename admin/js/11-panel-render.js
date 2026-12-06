@@ -1,6 +1,6 @@
 /* Panel y créditos — créditos de modelos y renderizado del panel de administración */
 let ENT={};
-const nmOf=n=>n.includes('/')?n.split('/')[0]:n.replace(/\.(glb|gltf|zip|pmx|pmd)$/i,'');
+const nmOf=n=>/^models\//i.test(n)?n.slice(7).replace(/\.(glb|gltf|zip|pmx|pmd)$/i,''):n.includes('/')?n.split('/')[0]:n.replace(/\.(glb|gltf|zip|pmx|pmd)$/i,'');
 function credit(){}
 let rq=0;const render=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;renderNow()})};
 function renderNow(){st.models.forEach(m=>{m.outline=mg({enabled:false,color:'#000000',thickness:1,strength:2.5,glow:0},m.outline||{})});const op=[...document.querySelectorAll('#P details')].map(d=>d.open);
@@ -33,9 +33,10 @@ ${I('Exposición','light.exposure','number','step=".1"')}${I('Luz ambiente','lig
 <details><summary>Página</summary>${I('Título','title','text')}${I('Mostrar título','showTitle','checkbox')}${I('Color título','titleColor','color')}
 ${I('Botones de vistas','ui.views','checkbox')}${I('Botones de animación','ui.anims','checkbox')}${I('Mostrar créditos','ui.credits','checkbox')}
 <small>Créditos (HTML).</small><textarea data-p="ui.creditsHtml">${esc(st.ui.creditsHtml)}</textarea></details>
-<details open><summary>Publicar</summary>${I('Incrustar modelos','pub.embed','checkbox')}
+<details open><summary>Publicar</summary>${I('Incrustar modelos en index.html (archivo único, mucho más pesado)','pub.embed','checkbox')}
+<small>Sin marcar (recomendado): los modelos se guardan como archivos en <b>models/</b> y index.html pesa pocos KB. Hay que servir el visor por http(s) (<code>npm run serve</code> en local); con file:// usa la casilla marcada o «Descargar copia».</small>
 <button data-a="pub">🚀 Publicar</button><button class="g" data-a="exp">⬇ Descargar copia</button><button class="g" data-a="imp">Abrir index.html</button>
 <small>${esc(msg)}</small><small>Publicar guarda la cámara, posiciones y tamaños tal como están configurados aquí.</small></details>
-<details><summary>Contraseña</summary><input id="np" type="text" placeholder="Nueva contraseña" style="width:100%;padding:6px"><button data-a="hash">Generar hash</button><small id="hs"></small></details>`;
+<details><summary>Contraseña</summary><input id="np" type="text" placeholder="Nueva contraseña" style="width:100%;padding:6px"><button data-a="hash">Generar hash</button><small id="hs"></small><small>Esta contraseña solo oculta el panel: no es seguridad real (el hash está en un archivo público). Para protegerlo de verdad, hazlo en el hosting.</small></details>`;
 document.querySelectorAll('#P details').forEach((d,i)=>{if(op[i]!==undefined)d.open=op[i]});
 document.querySelectorAll('select[data-anim]').forEach(s=>{s.value=get(s.dataset.p)});setDst()}

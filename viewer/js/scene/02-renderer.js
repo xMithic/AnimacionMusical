@@ -1,5 +1,5 @@
 /* Escena 3D · renderer, escena, cámara, luces y suelo de sombras (se concatena con las demás partes de scene/ en un único módulo; ver README) */
-const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true,powerPreference:'high-performance'});
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true,powerPreference:'default'});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.01,2000);
 S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;

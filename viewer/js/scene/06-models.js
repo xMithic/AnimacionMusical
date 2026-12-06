@@ -10,14 +10,25 @@ function add(m){
     const w=new THREE.Group();w.add(sc);root.add(w);
     items[m.id]={w,sc,mx:new THREE.AnimationMixer(sc),clips:g.animations,act:null};if(g.mmd)startPhys(items[m.id]);
     anims[m.id]=g.animations.map(a=>a.name);needFrame=true;$('ld').style.width='0';apply();
-    if(parent!==window)parent.postMessage({k:'info',anims},'*')};
+    if(parent!==window)parent.postMessage({k:'info',anims},PMO)};
   const buf=m.src?null:(bufs[m.id]||b64buf(m.id));
   if(!m.src&&!buf)return;
   items[m.id]={};
-  if(m.src?MMD_RX.test(m.src):sniff(buf)!=='glb'){loadMMD(m,m.src?null:buf,done,e=>{console.error(e);fail(m.id)},e=>{if(e&&e.total)$('ld').style.width=e.loaded/e.total*100+'%'});return}
-  if(m.src)ldr.load(m.src,done,e=>{if(e.total)$('ld').style.width=e.loaded/e.total*100+'%'},()=>fail(m.id));
-  else ldr.parse(buf,'',done,()=>fail(m.id));
+  const prog=e=>{if(e&&e.total)$('ld').style.width=Math.min(100,e.loaded/e.total*100)+'%'},
+    fromBuf=b=>{if(sniff(b)!=='glb')loadMMD(m,b,done,e=>fail(m.id,e),prog);else ldr.parse(b,'',done,e=>fail(m.id,e))};
+  /* .zip externo (modelo MMD empaquetado por el panel): se descarga como archivo y se abre igual que uno incrustado */
+  if(m.src&&/\.zip$/i.test(m.src)){fetchBuf(m.src,prog).then(fromBuf,e=>fail(m.id,e));return}
+  if(m.src?MMD_RX.test(m.src):sniff(buf)!=='glb'){loadMMD(m,m.src?null:buf,done,e=>fail(m.id,e),prog);return}
+  if(m.src)ldr.load(m.src,done,prog,e=>fail(m.id,e));
+  else fromBuf(buf);
 }
+/* Descarga con progreso (la barra de carga se llena con los bytes reales) */
+async function fetchBuf(u,prog){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status+' · '+u);
+  const L=+r.headers.get('content-length')||0;
+  if(!r.body||!L){const b=await r.arrayBuffer();prog&&prog({loaded:1,total:1});return b}
+  const rd=r.body.getReader(),ch=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog&&prog({loaded:n,total:L})}
+  const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}return o.buffer}
 function frame(){needFrame=false;const b=new THREE.Box3().setFromObject(root);if(b.isEmpty())return;
   const s=b.getSize(new THREE.Vector3()),ct=b.getCenter(new THREE.Vector3()),r=Math.max(s.x,s.y,s.z)/2||1,d=r/Math.sin(cam.fov*Math.PI/360)*1.15;
   cam.position.copy(ct).add(new THREE.Vector3(0,.2,1).normalize().multiplyScalar(d));ctl.target.copy(ct);ctl.minDistance=d*.2;ctl.maxDistance=d*4;

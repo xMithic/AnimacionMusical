@@ -1,0 +1,3 @@
+#!/bin/sh
+# Antes de cada commit: que los archivos generados estén al día y todo compile. Se activa con `npm run hooks`.
+node tools/build.mjs --check || { echo "→ Ejecuta: node tools/build.mjs  y vuelve a hacer git add"; exit 1; }

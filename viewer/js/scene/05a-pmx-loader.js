@@ -19,7 +19,7 @@ async function unzipB(ab){const dv=new DataView(ab),u=new Uint8Array(ab);let e=a
    · buf (incrustado): un .pmx/.pmd suelto, o un ZIP con el .pmx y sus texturas; las texturas se sirven desde el propio ZIP. */
 async function loadMMD(m,buf,ok,ko,prog){
   const miss=[];let loaded=false,bad=0,bt=0;
-  const say=()=>{if(parent!==window)parent.postMessage({k:'mmd',id:m.id,miss,bad},'*')},
+  const say=()=>{if(parent!==window)parent.postMessage({k:'mmd',id:m.id,miss,bad},PMO)},
   fin=mesh=>{loaded=true;ok({scene:mesh,animations:[],mmd:true});if(miss.length){console.warn('MMD: texturas no encontradas',miss);say()}},
   /* un fallo al leer una textura NO es un fallo del modelo: se cuenta y el modelo sigue; solo antes de cargar es fatal */
   tko=e=>{if(!loaded){ko(e);return}bad++;console.warn('MMD: textura que no se pudo leer',e&&e.target&&e.target.src||e);clearTimeout(bt);bt=setTimeout(say,300)};
@@ -201,7 +201,7 @@ function stepSprings(it,dt){const sc=it.sc,sp=it.ph,ts=Math.max(.25,Math.min(2,d
     _sM.multiplyMatrices(_sI,p.matrixWorld);_sQ2.setFromRotationMatrix(_sM).invert();_sD.applyQuaternion(_sQ2);
     _sR.copy(s.ax).applyQuaternion(s.rq);
     b.quaternion.setFromUnitVectors(_sR,_sD).multiply(s.rq);b.updateMatrixWorld(true)}}
-function startPhys(it){try{it.ph=buildSprings(it.sc)}catch(e){it.ph=null;console.warn('Física MMD no disponible:',e);if(parent!==window)parent.postMessage({k:'mmd',phys:String((e&&e.message)||e),miss:[],bad:0},'*')}}
+function startPhys(it){try{it.ph=buildSprings(it.sc)}catch(e){it.ph=null;console.warn('Física MMD no disponible:',e);if(parent!==window)parent.postMessage({k:'mmd',phys:String((e&&e.message)||e),miss:[],bad:0},PMO)}}
 function stepPhys(it,d){if(!it.w.visible)return;
   /* pasos FIJOS de 1/60 s (como el solver del juego, timescale = 1): con un paso variable la física se vuelve inestable por debajo de ~40 fps */
   try{if(it.pr){it.pr=0;for(const s of it.ph.S)s.init=false;it.acc=0}

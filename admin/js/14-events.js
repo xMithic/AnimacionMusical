@@ -20,7 +20,7 @@ if(a==='cap'||a==='addv'){pend=a;pm({k:'cap'})}
 if(a==='frame'){st.cam.auto=true;render();push();pm({k:'frame'})}
 if(a==='delv'){st.views.splice(i,1);render();push()}if(a==='seev')pm({k:'view',i});
 if(a==='pub')pub();if(a==='exp'){await autoLyrics();await prepNeeded();dl(build(true));msg='';render()}if(a==='imp')$('fi').click();
-if(a==='hash')$('hs').textContent=sha($('np').value)});
+if(a==='hash')sha($('np').value).then(h=>{$('hs').textContent=h}).catch(()=>{$('hs').textContent='No disponible: abre el panel desde https:// o localhost'})});
 $('P').addEventListener('input',e=>{const s=e.target.dataset.seek;if(s===undefined)return;pm({k:'mus',a:'seek',i:+s,t:+e.target.value})});
 $('fu').onchange=async e=>{const fs=[...e.target.files];e.target.value='';await addMusicFiles(fs)};
 $('fm').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const f=fs.find(x=>/\.(gltf|zip|glb|pmx|pmd)$/i.test(x.name));if(!f)return;

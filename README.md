@@ -3,7 +3,7 @@
 Visor 3D interactivo con música y letras sincronizadas, más un panel de administración para armar la escena y publicarla.
 
 - **`admin.html`**: panel de administración (modelos, animaciones `.gma`, cámara, música y letras, publicar).
-- **`index.html`**: el visor que ve el espectador. **Es un archivo generado**: lleva incrustados la configuración, los modelos y las animaciones, así que no se edita a mano.
+- **`index.html`**: el visor que ve el espectador. **Es un archivo generado**: lleva incrustados el código, la configuración y las animaciones; los modelos viven en `models/` (salvo que publiques con «Incrustar modelos»). No se edita a mano.
 
 ## Estructura
 
@@ -12,7 +12,10 @@ visor3dmusical/
 ├── index.html                 Visor publicado (generado: código + datos incrustados)
 ├── admin.html                 Panel de administración (solo estructura HTML)
 ├── sw.js · manifest.webmanifest · icons/    PWA
+├── models/                    Modelos publicados (.zip/.glb); los escribe «Publicar»
 ├── music/                     Canciones
+├── vendor/three/              (opcional) three.js local, ver «three.js sin CDN»
+├── tests/                     Tests (node --test)
 │
 ├── admin/                     Código del panel (se carga directo, sin compilar)
 │   ├── css/admin.css
@@ -42,12 +45,19 @@ visor3dmusical/
 │       ├── lyrics.js          Motor de letras (window.LYR)
 │       └── scene/             Escena 3D, en partes numeradas (00-imports … 11-main-loop; 05a-pmx-loader = modelos MMD)
 │
-└── tools/build.mjs            Ensamblador (Node 18+, sin dependencias)
+└── tools/
+    ├── build.mjs              Ensamblador + validación de sintaxis (Node 18+, sin dependencias)
+    ├── serve.mjs              Servidor local con Range/ETag (npm run serve)
+    ├── compress-audio.mjs     Recomprime los .mp3 de music/ (necesita ffmpeg)
+    ├── vendor.mjs             Copia three.js a vendor/ (npm run vendor)
+    └── hooks/pre-commit       Comprueba el build antes de cada commit (npm run hooks)
 ```
 
 ## Cómo se usa
 
-**Usar el panel o el visor:** abrí `admin.html` / `index.html` como siempre. No hace falta instalar nada. (three.js se carga desde un CDN, así que se necesita internet, igual que antes.)
+**Usar el panel o el visor:** `npm run serve` y abrí `http://localhost:8080/admin.html` o `/index.html`. Con `file://` (doble clic) el panel funciona, pero el visor **sin incrustar** no puede leer `models/` (el navegador lo bloquea): para eso publicá con «Incrustar modelos» o usá «Descargar copia». three.js se carga desde un CDN salvo que uses `npm run vendor`.
+
+**Comandos:** `npm run build` · `npm run check` · `npm test` · `npm run serve` · `npm run audio` · `npm run vendor` · `npm run hooks`.
 
 **Editar el panel (`admin/`):** modificá el archivo que corresponda y recargá. Los archivos se cargan en orden numérico y comparten el mismo ámbito global, igual que cuando era un solo `<script>`: por eso el orden en `admin.html` importa.
 
@@ -79,3 +89,23 @@ Además de `.glb`/`.gltf`/`.zip`, el visor abre **`.pmx` y `.pmd` directamente**
 
 1. Abrir `admin.html`, elegir la carpeta del proyecto y armar la escena.
 2. **Publicar** escribe `index.html` en esa carpeta (o lo descarga si no elegiste carpeta), usando la plantilla del visor.
+
+## Peso, caché y modo offline (PWA)
+
+- **Publicar sin incrustar (por defecto):** los modelos se guardan en `models/` byte a byte y `index.html` solo guarda la ruta (pesa cientos de KB en vez de decenas de MB). Al reabrir un `index.html` así, el panel recupera los modelos desde `models/` de la carpeta elegida (o por `fetch` si se sirve por http).
+- **Incrustar modelos:** archivo único, cómodo para enviar, pero +33 % de peso (base64) y nada se cachea por separado.
+- **Audio:** hasta pulsar ENTRAR solo se piden los metadatos; la descarga completa empieza al entrar. `npm run audio` baja los MP3 a 160 kbps.
+- **Service worker (`sw.js`):** solo gestiona `index.html`, manifest, iconos, `models/`, `music/`, `vendor/` y three.js del CDN (nunca `admin.html`). Red primero para lo editable, caché primero para three.js y música (con peticiones Range). Con el visor cargado, la página le pasa sus URL y queda listo para abrir sin conexión desde la 2.ª visita. Al cambiar su lógica, sube `VER` en `sw.js`.
+- **Calidad adaptativa:** si los FPS se mantienen bajos, el visor baja solo la resolución interna (hasta 1×). No actúa en el panel.
+
+## three.js sin CDN
+
+`npm install && npm run vendor` copia a `vendor/three/` solo los archivos que el visor importa (siguiendo sus `import`) y activa `"visor3d": {"three": "local"}` en `package.json`. `node tools/build.mjs --cdn` vuelve al CDN. Sin red, el visor muestra un mensaje de error en vez de quedarse cargando.
+
+## Seguridad del panel
+
+La contraseña de `admin.html` es una barrera **cosmética**: el hash SHA-256 viaja en un archivo público y se puede saltar con las herramientas del navegador. El panel no tiene servidor ni secretos (publica escribiendo en tu carpeta local). Si necesitas protegerlo de verdad, hazlo en el hosting (Cloudflare Access, autenticación básica…). Los mensajes con la vista previa usan el origen concreto (no `'*'`) y comprueban `event.source`.
+
+## Tests
+
+`npm test` ejecuta, sin dependencias: lógica del service worker (caché, Range, bug de `admin.html`), publicación y reapertura de modelos del panel (con una carpeta simulada) y comprobaciones del build. La validación de sintaxis de todo el código concatenado corre en cada `build`.
