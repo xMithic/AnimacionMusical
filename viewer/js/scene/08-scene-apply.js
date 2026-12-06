@@ -40,6 +40,7 @@ function isSceneReady(){
     if(!it)return false;
     if(it.failed)continue;
     if(!it.sc)return false;
+    const st=LST[m.id];if(st&&!st.tdone)return false; /* texturas del modelo todavía bajando */
     if(m.anim&&m.anim.startsWith('x:')){
       const id=m.anim.slice(2);
       if(it.pend===m.anim||(it.xp&&it.xp[id]))return false;
@@ -48,3 +49,12 @@ function isSceneReady(){
   return true;
 }
 window.isSceneReady=isSceneReady;
+/* Progreso real de la escena (0–1) para la barra de la pantalla de inicio: modelo (40 %) · texturas (30 %) · baile preparado (30 %) */
+function scenePct(){if(!cfg||!cfg.models||!cfg.models.length)return 1;let s=0;
+  for(const m of cfg.models){const it=items[m.id],st=LST[m.id]||{};if(!it)continue;if(it.failed){s+=1;continue}
+    if(!it.sc){s+=.4*(st.pf||0);continue}
+    let v=.4+.3*(st.tdone?1:(st.tf||0));
+    if(m.anim&&m.anim.startsWith('x:')){const id=m.anim.slice(2);v+=((it.xc&&it.xc[id])||(it.xe&&it.xe[id]))?0.3:0}else v+=0.3;
+    s+=v}
+  return Math.min(1,s/cfg.models.length)}
+window.scenePct=scenePct;

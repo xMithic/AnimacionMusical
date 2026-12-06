@@ -19,12 +19,16 @@ async function unzipB(ab){const dv=new DataView(ab),u=new Uint8Array(ab);let e=a
    · buf (incrustado): un .pmx/.pmd suelto, o un ZIP con el .pmx y sus texturas; las texturas se sirven desde el propio ZIP. */
 async function loadMMD(m,buf,ok,ko,prog){
   const miss=[];let loaded=false,bad=0,bt=0;
+  /* LoadingManager propio: cuenta el .pmx y cada textura; su onLoad solo salta cuando TODO terminó (así la pantalla de inicio espera a las texturas) */
+  const st=LST[m.id]||(LST[m.id]={pf:0,tf:0,tdone:false}),
+  texMgr=()=>{const g=new THREE.LoadingManager();g.onProgress=(u,l,t)=>{st.tf=t?l/t:1};g.onLoad=()=>{st.tf=1;st.tdone=true};return g};
   const say=()=>{if(parent!==window)parent.postMessage({k:'mmd',id:m.id,miss,bad},PMO)},
-  fin=mesh=>{loaded=true;ok({scene:mesh,animations:[],mmd:true});if(miss.length){console.warn('MMD: texturas no encontradas',miss);say()}},
+  fin=mesh=>{loaded=true;setTimeout(()=>{st.tdone=true},120000); /* válvula de seguridad: una textura colgada no bloquea la entrada para siempre */
+  ok({scene:mesh,animations:[],mmd:true});if(miss.length){console.warn('MMD: texturas no encontradas',miss);say()}},
   /* un fallo al leer una textura NO es un fallo del modelo: se cuenta y el modelo sigue; solo antes de cargar es fatal */
   tko=e=>{if(!loaded){ko(e);return}bad++;console.warn('MMD: textura que no se pudo leer',e&&e.target&&e.target.src||e);clearTimeout(bt);bt=setTimeout(say,300)};
   try{
-    if(!buf){new MMDLoader().load(m.src,fin,prog,tko);return}
+    if(!buf){new MMDLoader(texMgr()).load(m.src,fin,prog,tko);return}
     const k=sniff(buf),T=new Map();let pk='model.'+(k==='pmd'?'pmd':'pmx'),pb=buf;
     if(k==='zip'){
       const z=await unzipB(buf),ns=Object.keys(z).filter(n=>!n.startsWith('__MACOSX')&&!/(^|\/)\._/.test(n)),
@@ -36,7 +40,7 @@ async function loadMMD(m,buf,ok,ko,prog){
         const u=URL.createObjectURL(new Blob([await z[n]()],{type:MMD_MIME[ext]||'application/octet-stream'}));
         T.set(mmdKey(n.startsWith(base)?n.slice(base.length):n),u);const bn='b:'+mmdKey(n.split('/').pop());if(!T.has(bn))T.set(bn,u)}}
     else if(k!=='pmx'&&k!=='pmd')throw new Error('Formato de modelo no reconocido');
-    const mu=URL.createObjectURL(new Blob([pb])),mgr=new THREE.LoadingManager();
+    const mu=URL.createObjectURL(new Blob([pb])),mgr=texMgr();
     /* Todas las URL (el propio .pmx y cada textura) pasan por aquí: se sirven desde el ZIP/buffer sin salir a la red */
     mgr.setURLModifier(u=>{if(/^(data|blob):/i.test(u))return u;const q=mmdKey(u);if(q===pk)return mu;
       const h=T.get(q)||T.get('b:'+q.split('/').pop());if(h)return h;if(!miss.includes(q))miss.push(q);return WHITE_PX});

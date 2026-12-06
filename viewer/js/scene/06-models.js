@@ -1,7 +1,11 @@
 /* Escena 3D · alta de modelos, encuadre automático y sombras (se concatena con las demás partes de scene/ en un único módulo; ver README) */
 function b64buf(id){const s=B64[id];if(!s)return;const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}
+/* Estado de carga por modelo (lo lee la pantalla de inicio): pf = bytes del modelo, tf = texturas, tdone = texturas listas */
+const LST={};
 function add(m){
-  const done=g=>{const sc=g.scene;
+  const st=LST[m.id]={pf:0,tf:0,tdone:false};
+  const done=g=>{const sc=g.scene;if(!g.mmd)st.tdone=true; /* MMD: las texturas siguen bajando después; las marca su LoadingManager */
+   
     if(g.mmd){mmdLook(sc);sc.scale.setScalar(MMD_S);sc.frustumCulled=false;sc.updateMatrixWorld(true)} /* MMD: unidades MMD → metros; el cuerpo baila fuera de su esfera inicial */
     const b=new THREE.Box3().setFromObject(sc),c=b.getCenter(new THREE.Vector3());
     sc.position.set(-c.x,-b.min.y,-c.z);
@@ -14,7 +18,7 @@ function add(m){
   const buf=m.src?null:(bufs[m.id]||b64buf(m.id));
   if(!m.src&&!buf)return;
   items[m.id]={};
-  const prog=e=>{if(e&&e.total)$('ld').style.width=Math.min(100,e.loaded/e.total*100)+'%'},
+  const prog=e=>{if(e&&e.total){const f=Math.min(1,e.loaded/e.total);st.pf=f;$('ld').style.width=f*100+'%'}},
     fromBuf=b=>{if(sniff(b)!=='glb')loadMMD(m,b,done,e=>fail(m.id,e),prog);else ldr.parse(b,'',done,e=>fail(m.id,e))};
   /* .zip externo (modelo MMD empaquetado por el panel): se descarga como archivo y se abre igual que uno incrustado */
   if(m.src&&/\.zip$/i.test(m.src)){fetchBuf(m.src,prog).then(fromBuf,e=>fail(m.id,e));return}

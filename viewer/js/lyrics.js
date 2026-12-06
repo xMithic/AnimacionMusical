@@ -61,57 +61,95 @@ function setTrack(i){cur=i;const t=tr[i];curId=t.id;
  const changed=au.dataset.s!==src;if(changed){au.src=src;au.dataset.s=src}
  const ls=t.id+'|'+(t.lrc||'');if(ls!==lrcSig){lrcSig=ls;lines=parse(t.lrc);P=lines.map((l,j)=>plan(l,lines[j+1]));clear()}
  LD=(+t.cal||0)+(+t.adj||0);cardFill(t);return changed}
-function playCurrent(){const t=tr[cur];if(!t)return;const start=Math.max(0,+t.startAt||0);
- const go=()=>{try{if(Math.abs(au.currentTime-start)>.05)au.currentTime=start}catch(_){}au.play().catch(e=>say('No se pudo reproducir: '+((e&&e.message)||e)))};
- if(au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true})}
+/* Reproduce la pista actual. Devuelve una promesa: true = suena (o no se puede, ya avisado) · false = el navegador exige un toque del usuario */
+function tryPlay(){const t=tr[cur];if(!t)return Promise.resolve(true);const start=Math.max(0,+t.startAt||0);
+ return new Promise(res=>{
+  const go=()=>{try{if(Math.abs(au.currentTime-start)>.05)au.currentTime=start}catch(_){}
+   au.play().then(()=>res(true),e=>{if(e&&e.name==='NotAllowedError')res(false);else{say('No se pudo reproducir: '+((e&&e.message)||e));res(true)}})};
+  if(au.readyState>=1)go();else once(au,['loadedmetadata','error'],2500).then(go)})}
+function playCurrent(){tryPlay()}
 function sel(i,play){const ch=setTrack(i);if(ch)clear();if(play)playCurrent()}
 
 function say(m){hint.textContent=m;hint.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('on'),7000)}
+/* ---------- Pantalla de inicio ----------
+   1) En el MISMO instante del toque se desbloquea el audio (móviles: si no, la música no suena aunque la animación sí).
+   2) Se espera a que el visor 3D esté listo y se carga TODO: modelos, texturas, baile y la canción completa (bytes reales).
+   3) Barra de progreso real. Sin límites de tiempo que dejen pasar antes de que termine; si la conexión se atasca se ofrece «Reintentar».
+   4) Solo entonces se quita la pantalla y suena la música. */
 let starting=false;
-function waitAudio(toMs=5000){
+const until=(f,ms=100)=>new Promise(res=>{const k=()=>{let ok=false;try{ok=f()}catch(_){}if(ok)res();else setTimeout(k,ms)};k()});
+const once=(el,evs,ms)=>new Promise(res=>{let d=false;const t=setTimeout(f,ms);function f(){if(d)return;d=true;clearTimeout(t);evs.forEach(e=>el.removeEventListener(e,f));res()}evs.forEach(e=>el.addEventListener(e,f))});
+const wantMusic=()=>{try{const m=(JSON.parse($('cfg').textContent||'{}').music)||{};return m.on!==false&&(m.tracks||[]).length>0}catch(_){return false}};
+/* 0,1 s de silencio (WAV generado al vuelo) para «despertar» el <audio> dentro del gesto del usuario */
+function silentURL(){const n=800,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ return URL.createObjectURL(new Blob([v.buffer],{type:'audio/wav'}))}
+function unlockAudio(){let p,u='';
+ try{u=silentURL();au.src=u;p=au.play()}catch(_){}
+ return Promise.resolve(p).catch(()=>{}).then(()=>{try{au.pause()}catch(_){}au.removeAttribute('src');delete au.dataset.s;setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(_){}},3000)})}
+/* Descarga la canción completa con progreso real y la deja en memoria (Blob): suena al instante y sin cortes */
+async function fetchAudio(src,prog){const r=await fetch(src);if(!r.ok)throw new Error('HTTP '+r.status);
+ const L=+r.headers.get('content-length')||0,type=r.headers.get('content-type')||'audio/mpeg';
+ if(!r.body||!L){const b=await r.blob();prog(1);return URL.createObjectURL(b.type?b:new Blob([b],{type}))}
+ const rd=r.body.getReader(),ch=[];let n=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog(Math.min(.99,n/L))}
+ prog(1);return URL.createObjectURL(new Blob(ch,{type}))}
+/* Espera a que el <audio> pueda sonar (solo se usa si no se puede descargar la canción con fetch, p. ej. file://) */
+function waitAudio(toMs=8000){
  if(!tr.length||(C&&C.on===false)||au.readyState>=2||au.error)return Promise.resolve();
- return new Promise(res=>{
-  let done=false;
-  const fin=()=>{
-   if(done)return;done=true;
-   au.removeEventListener('canplay',fin);au.removeEventListener('canplaythrough',fin);au.removeEventListener('loadeddata',fin);au.removeEventListener('error',fin);
-   clearTimeout(to);res();
-  };
-  au.addEventListener('canplay',fin,{once:true});
-  au.addEventListener('canplaythrough',fin,{once:true});
-  au.addEventListener('loadeddata',fin,{once:true});
-  au.addEventListener('error',fin,{once:true});
-  const to=setTimeout(fin,toMs);
+ return once(au,['canplay','canplaythrough','loadeddata','error'],toMs)}
+async function loadAudio(prog){
+ setTrack(cur<0?0:cur);au.preload='auto';
+ const src=au.dataset.s||'';
+ try{
+  const u=await fetchAudio(src,prog);
+  au.src=u; /* dataset.s conserva la ruta real: setTrack no vuelve a cargar la canción */
   try{au.load()}catch(_){}
- });
-}
-function waitScene(toMs=6000){
- return new Promise(res=>{
-  const to=setTimeout(res,toMs);
-  const chk=()=>{
-   const ok=typeof window.isSceneReady==='function'?window.isSceneReady():false;
-   if(ok){clearTimeout(to);res()}
-   else requestAnimationFrame(chk);
-  };
-  chk();
- });
-}
-async function startApp(){
- if(starting)return;
- starting=true;
- const pb=$('play-btn'),ld=$('start-loading');
- if(pb)pb.classList.add('loading');
- if(ld)ld.classList.add('on');
- if(tr.length&&(!C||C.on!==false)){
-  if(cur<0)setTrack(0);
-  au.preload='auto';
-  if(au.readyState<2){try{au.load()}catch(_){}}
+  await once(au,['loadedmetadata','error'],3000) /* ya está toda en memoria: solo se espera a que el navegador lea su cabecera */
+ }catch(e){
+  /* sin fetch (p. ej. file://): se deja que el <audio> la cargue y se espera a que pueda sonar */
+  console.warn('Audio: carga directa',e);
+  if(au.readyState<2){try{au.load()}catch(_){}await waitAudio()}
  }
- await Promise.all([waitAudio(),waitScene(),new Promise(r=>setTimeout(r,120))]);
- const ov=$('start-overlay');
- if(ov){ov.style.opacity='0';setTimeout(()=>ov.remove(),400)}
- if(!tr.length||(C&&C.on===false))return;
- if(cur<0)sel(0,true);else playCurrent();
+ prog(1)}
+function closeOverlay(){const ov=$('start-overlay');if(ov){ov.style.opacity='0';setTimeout(()=>ov.remove(),400)}}
+/* Si aun así el navegador bloquea el sonido, el botón vuelve con «REPRODUCIR»: ese toque sí suena seguro */
+function tapToPlay(){const pb=$('play-btn'),ld=$('start-loading');if(ld)ld.classList.remove('on');
+ if(pb){pb.classList.remove('loading');const lb=pb.lastElementChild;if(lb)lb.textContent='REPRODUCIR';
+  pb.onclick=()=>{pb.onclick=null;tryPlay().then(()=>closeOverlay())}}}
+async function startApp(){
+ if(starting)return;starting=true;
+ const pb=$('play-btn'),ld=$('start-loading'),fill=$('start-bar-fill'),pct=$('start-pct'),txt=$('start-loading-text'),bar=$('start-bar'),rt=$('start-retry');
+ if(pb)pb.classList.add('loading');if(ld)ld.classList.add('on');
+ const unlocked=unlockAudio(); /* dentro del toque, antes de cualquier espera */
+ if(rt)rt.onclick=()=>location.reload();
+ const wm=wantMusic();let audF=wm?0:1,tgt=0,shown=-1,lastMove=performance.now(),label='';
+ const paint=()=>{const mod=typeof window.scenePct==='function',sc=mod?window.scenePct():0,
+   raw=wm?.05*(mod?1:0)+.6*sc+.35*audF:.05*(mod?1:0)+.95*sc;
+  tgt=Math.max(tgt,Math.min(.99,raw));const n=Math.round(tgt*100);
+  if(n!==shown){shown=n;lastMove=performance.now();if(fill)fill.style.width=n+'%';if(pct)pct.textContent=n+'%';if(bar)bar.setAttribute('aria-valuenow',n)}
+  const stall=performance.now()-lastMove,
+   l=stall>20000?'La conexión está lenta… sigue cargando':!mod?'Preparando el visor…':sc<1?'Cargando...':audF<1?'Cargando música…':'Preparando…';
+  if(l!==label){label=l;if(txt)txt.textContent=l}
+  if(rt)rt.hidden=stall<45000};
+ const iv=setInterval(paint,100);paint();
+ let music=false;
+ try{
+  await unlocked;
+  await until(()=>typeof window.isSceneReady==='function'&&C!==null); /* el visor 3D (three.js) ya arrancó y la config está aplicada */
+  music=tr.length>0&&(!C||C.on!==false);if(!music)audF=1;
+  const jobs=[until(()=>window.isSceneReady())];
+  if(music)jobs.push(loadAudio(f=>{audF=f}));
+  await Promise.all(jobs)
+ }catch(e){console.error('Carga inicial',e)}
+ clearInterval(iv);
+ if(fill)fill.style.width='100%';if(pct)pct.textContent='100%';if(bar)bar.setAttribute('aria-valuenow',100);if(txt)txt.textContent='Listo';if(rt)rt.hidden=true;
+ /* un par de fotogramas ya con todo cargado (sube las texturas a la GPU) antes de descubrir la escena */
+ await Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))),new Promise(r=>setTimeout(r,500))]);
+ await new Promise(r=>setTimeout(r,200));
+ const ok=music?await tryPlay():true;
+ if(!ok){tapToPlay();return}
+ closeOverlay()
 }
 
 function cfg(c,u,ed){
