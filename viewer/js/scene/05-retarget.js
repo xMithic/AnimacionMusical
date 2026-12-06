@@ -1,7 +1,25 @@
 /* Escena 3D · retargeting de animaciones a cualquier esqueleto (clasificación de huesos, clips) (se concatena con las demás partes de scene/ en un único módulo; ver README) */
 const EXC=/twist|roll|helper|handle|attach|armature|pole|target|effector|offset|height|shade|(^|[^a-z])ik([^a-z]|$)|eye|jaw|hair|skirt|tail|ribbon|cloth|top|_end|end$|nub/,
 SD=s=>/(^|[^a-z])left([^a-z]|$)|(^|[^a-z])l([^a-z]|$)/.test(s)?'l':/(^|[^a-z])right([^a-z]|$)|(^|[^a-z])r([^a-z]|$)/.test(s)?'r':'';
+/* Huesos MMD (nombres en japonés, típicos de .pmx/.pmd) → misma clave que en el resto de esqueletos.
+   Devuelve undefined si el nombre no es japonés (entonces se usa la clasificación normal). Los huesos IK, de torsión (捩), D y de pelo/falda/cara quedan sin clasificar. */
+const JPRX=/[\u3040-\u30ff\u3400-\u9fff]/,FJ={'親指':0,'人指':1,'中指':2,'薬指':3,'小指':4},
+JL={'肩':'sh','腕':'ua','ひじ':'fa','手首':'hd','足':'th','ひざ':'ca','足首':'ft','足先EX':'to','つま先':'to'};
+function clsJP(raw){
+  const s0=String(raw||'').replace(/[\uff01-\uff5e]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/[\s\u3000]/g,'');
+  if(!JPRX.test(s0))return undefined;
+  if(/IK|捩|補助|ダミー|操作|全ての親/.test(s0))return null;
+  const d=s0[0]==='左'?'l':s0[0]==='右'?'r':'',s=d?s0.slice(1):s0;
+  if(s==='センター'||s==='グルーブ')return'hips';
+  if(/^上半身\d*$/.test(s))return'sp';
+  if(s==='首')return'neck';if(s==='頭')return'head';
+  if(!d)return null;
+  if(JL[s])return JL[s]+d;
+  const m=/^(親指|人指|中指|薬指|小指)(\d)$/.exec(s);
+  if(m){const f=FJ[m[1]],l=f===0?+m[2]:+m[2]-1;return l>=0&&l<3?'f'+f+l+d:null}
+  return null}
 function cls(n){
+  const j=clsJP(n);if(j!==undefined)return j;
   let s=String(n||'').toLowerCase().replace(/^.*[:|]/,'')
     .replace(/^valvebiped\.|^mixamorig\d*|bip01/g,'')
     .replace(/_\d{3,}$/,'');
@@ -33,7 +51,10 @@ function cls(n){
   if(/head/.test(s))return'head';
   return null;
 }
-function kk(names,par){const k=names.map(cls),dp=i=>{let d=0;for(;par[i]>=0;i=par[i])d++;return d},sp=k.map((x,i)=>x==='sp'?i:-1).filter(i=>i>=0).sort((a,c)=>dp(a)-dp(c));
+function kk(names,par){const k=names.map(cls),dp=i=>{let d=0;for(;par[i]>=0;i=par[i])d++;return d};
+  /* MMD tiene センター y グルーブ: los dos son «hips»; se queda el más profundo, que es el que está a la altura de la cadera */
+  k.map((x,i)=>x==='hips'&&JPRX.test(names[i])?i:-1).filter(i=>i>=0).sort((a,c)=>dp(c)-dp(a)).slice(1).forEach(i=>k[i]=null);
+  const sp=k.map((x,i)=>x==='sp'?i:-1).filter(i=>i>=0).sort((a,c)=>dp(a)-dp(c));
   sp.forEach((i,j)=>k[i]='sp'+Math.min(3,Math.round((j+1)*4/sp.length)-1));return k}
 function tmap(T){T.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(T.matrixWorld).invert(),L=[];T.traverse(o=>{if(o.isBone)L.push(o)});
   const rel=o=>{const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),p=new V3,q=new Q,s=new V3;m.decompose(p,q,s);return{p,q,s}},
@@ -52,7 +73,9 @@ async function buildClip(it,id){const A=LIB&&LIB.a&&LIB.a[id],sk=A&&LIB.sk[A.s];
   const nb=sk.n.length,sm=sk._k||(sk._k=kk(sk.n,sk.p)),si={};sm.forEach((k,i)=>{if(k&&!(k in si))si[k]=i});if(si.hips===undefined)throw new Error('La animación no tiene un hueso de cadera reconocible');
   const W0=[],P0=[];sk.p.forEach((p,i)=>{const q=new Q(...sk.q[i]),t=new V3(...sk.t[i]);if(p<0){W0[i]=q;P0[i]=t}else{W0[i]=W0[p].clone().multiply(q);P0[i]=t.applyQuaternion(W0[p]).add(P0[p])}});
   const IW=W0.map(q=>q.clone().invert()),fz=['ftl','ftr'].filter(k=>si[k]!==undefined).map(k=>P0[si[k]].z),fy=tm.filter(r=>/^ft/.test(r.k)).map(r=>r.p.y),
-  sH=P0[si.hips].z-(fz.length?Math.min(...fz):0),tH=hr.p.y-(fy.length?Math.min(...fy):0),sc=sH>0&&tH>0?tH/sH:1;
+  sH=P0[si.hips].z-(fz.length?Math.min(...fz):0),fm=fy.length?Math.min(...fy):0,thy=tm.filter(r=>/^th/.test(r.k)).map(r=>r.p.y),
+  tH=(hr.p.y>fm||!thy.length?hr.p.y:Math.max(...thy))-fm, /* si la cadera está al nivel del suelo (センター) se mide con los muslos */
+  sc=sH>0&&tH>0?tH/sH:1;
   let LV=[1,0,0];if(si.thl!==undefined&&si.thr!==undefined){const a=P0[si.thl],b=P0[si.thr],h=Math.hypot(a.x-b.x,a.y-b.y)||1;LV=[(a.x-b.x)/h,(a.y-b.y)/h,0]}
   const FV=[LV[1],-LV[0],0],cv=v=>new V3(v.x*LV[0]+v.y*LV[1],v.z,v.x*FV[0]+v.y*FV[1]);
   const srcP=k=>si[k]!==undefined?cv(P0[si[k]]):null,tgtP=k=>{const r=tm.find(r=>r.k===k);return r?r.p:null},

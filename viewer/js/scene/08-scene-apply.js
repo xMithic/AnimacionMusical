@@ -11,7 +11,7 @@ function setAnim(it,m){const an=m.anim||'',k=an+'|'+m.speed+'|'+m.loop;if(it.k==
     if(it.xe&&it.xe[id]){it.k=k;it.pend=null;it.an=an;const o=it.act;it.act=null;if(o)o.stop();return} /* ya falló: no reintentar ni dejar el botón en «cargando» */
     cl=wantClip(it,id);if(!cl){it.pend=an;return}}
   else cl=it.clips.find(a=>a.name===an)||null;
-  it.k=k;it.pend=null;it.an=an;const old=it.act;it.act=null;
+  it.k=k;it.pend=null;it.an=an;const old=it.act;it.act=null;if(it.ph)it.pr=1; /* cambio de baile: la física se recoloca para que el pelo no salga disparado */
   if(cl){const a=it.mx.clipAction(cl);a.reset().setEffectiveWeight(1);a.timeScale=m.speed;a.setLoop(m.loop?LOOPN:LOOP1,m.loop?Infinity:1);a.clampWhenFinished=true;a.play();
     if(old&&old!==a){a.crossFadeFrom(old,.25,false);setTimeout(()=>{if(it.act!==old)old.stop()},320)}it.act=a}
   else if(old)old.stop()}
@@ -19,7 +19,7 @@ function applyScene(){
   const {bg,cam:c,light:l}=cfg;
   document.body.style.background=bg.type==='solid'?bg.c1:bg.type==='gradient'?`radial-gradient(circle at 50% 35%,${bg.c1},${bg.c2})`:'none';
   document.title=cfg.title||'Visor 3D';const t=$('t');t.textContent=cfg.showTitle?cfg.title:'';t.style.color=cfg.titleColor;
-  R.toneMappingExposure=l.exposure;S.environmentIntensity=l.env;fl.visible=l.shadow;dl.castShadow=l.shadow;
+  R.toneMappingExposure=l.exposure;toonUpdate();S.environmentIntensity=l.env;fl.visible=l.shadow;dl.castShadow=l.shadow;
   ctl.autoRotate=false;ctl.enabled=edit?!(tc&&tc.dragging):c.interact;ctl.autoRotateSpeed=c.speed;ctl.enableZoom=edit||c.zoom;ctl.enablePan=edit||c.pan;ctl.screenSpacePanning=true;
   if(c.fov!==lastFov){lastFov=c.fov;cam.fov=c.fov;cam.updateProjectionMatrix()}
   cfg.models.forEach(m=>{if(!items[m.id])add(m);const it=items[m.id];if(!it||!it.w)return;

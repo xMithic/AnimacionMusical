@@ -23,8 +23,8 @@ if(a==='pub')pub();if(a==='exp'){await autoLyrics();await prepNeeded();dl(build(
 if(a==='hash')$('hs').textContent=sha($('np').value)});
 $('P').addEventListener('input',e=>{const s=e.target.dataset.seek;if(s===undefined)return;pm({k:'mus',a:'seek',i:+s,t:+e.target.value})});
 $('fu').onchange=async e=>{const fs=[...e.target.files];e.target.value='';await addMusicFiles(fs)};
-$('fm').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const f=fs.find(x=>/\.(gltf|zip|glb)$/i.test(x.name));if(!f)return;
-try{const ab=/\.glb$/i.test(f.name)?await f.arrayBuffer():/\.zip$/i.test(f.name)?await zipToGlb(await f.arrayBuffer()):
+$('fm').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const f=fs.find(x=>/\.(gltf|zip|glb|pmx|pmd)$/i.test(x.name));if(!f)return;
+try{const ab=/\.glb$/i.test(f.name)?await f.arrayBuffer():/\.(pmx|pmd)$/i.test(f.name)?await pmxPack(await f.arrayBuffer(),async u=>{const o=fs.find(x=>x!==f&&x.name.toLowerCase()===u.split('/').pop().toLowerCase());return o?new Uint8Array(await o.arrayBuffer()):null},f.name):/\.zip$/i.test(f.name)?await zipToGlb(await f.arrayBuffer()):
 await gltfToGlb(await f.text(),async u=>{const o=fs.find(x=>x.name===u.split('/').pop());return o?new Uint8Array(await o.arrayBuffer()):null});await addModel(f.name,ab)}catch(err){msg='❌ '+err.message;render()}};
 $('fg').onchange=async e=>{const fs=[...e.target.files];e.target.value='';libMsg='';for(const f of fs)await addGma(f);render();push()};
 addEventListener('message',e=>{if(e.source!==$('F').contentWindow)return;const m=e.data||{};
@@ -33,6 +33,8 @@ if(m.k==='info'){anims=m.anims;render()}
 if(m.k==='mt'){st.music.tracks.forEach(t=>{const b=document.getElementById('mb_'+t.id);if(b)b.textContent=(t.id===m.id&&m.p)?'⏸ Pausa':'▶ Probar'});
 const tm=document.getElementById('mt_'+m.id),sl=document.getElementById('ms_'+m.id);if(tm)tm.textContent=fmtD(m.t)+' / '+fmtD(m.d||0);if(sl&&document.activeElement!==sl){if(m.d&&+sl.max!==Math.ceil(m.d))sl.max=m.d;sl.value=m.t}}
 if(m.k==='rig'){rigMsg=m.err?'❌ Error al animar: '+m.err:'Esqueleto: '+m.n+' huesos, '+m.m+' reconocidos';render()}
+if(m.k==='mmd'){const a=[];if(m.miss&&m.miss.length)a.push(m.miss.length+' textura(s) no encontradas (esas partes se ven BLANCAS; el color del modelo sale de las texturas): '+m.miss.slice(0,4).join(', ')+(m.miss.length>4?'…':''));
+  if(m.bad)a.push(m.bad+' textura(s) que el navegador no pudo leer');if(m.phys)a.push('sin física: '+m.phys);rigMsg=a.length?'⚠ PMX: '+a.join(' · '):'';render()}
 if(m.k==='pick'){selId=m.id;render()}
 if(m.k==='xf'){const i=st.models.findIndex(o=>o.id===m.id);if(i>=0){const x=st.models[i];x.pos=m.pos;x.rot=m.rot;x.s=m.s;
 const sv=(p,v)=>{const e=document.querySelector('[data-p="'+p+'"]');if(e&&document.activeElement!==e)e.value=v};

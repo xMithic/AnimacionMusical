@@ -3,7 +3,7 @@ const b64=ab=>{const u=new Uint8Array(ab);let s='';for(let i=0;i<u.length;i+=327
 const unb64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer};
 const j2=o=>JSON.stringify(o).replace(/</g,'\\u003c');
 function build(emb){const M={},c=JSON.parse(JSON.stringify(st));c.ui.credits=false;c.ui.creditsHtml='';c.music.tracks.forEach(t=>{t.lrc=fixLrc(t.lrc)});
-c.models.forEach(m=>{if(emb||!(/\.glb$/i.test(m.file)&&files.includes(m.file))){if(bufs[m.id])M[m.id]=b64(bufs[m.id])}else m.src=m.file});
+c.models.forEach(m=>{if(emb||!(/\.(glb|pmx|pmd)$/i.test(m.file)&&files.includes(m.file))){if(bufs[m.id])M[m.id]=b64(bufs[m.id])}else m.src=m.file});
 const need=new Set();c.models.forEach(m=>{if((m.anim||'').startsWith('x:'))need.add(m.anim.slice(2))});if(c.ui.anims)Object.keys(lib.a).forEach(k=>need.add(k));
 const X={sk:{},a:{}};need.forEach(k=>{const a=lib.a[k];if(!a)return;X.sk[a.s]=lib.sk[a.s];X.a[k]={name:a.name,loop:a.loop,fps:a.fps,n:a.n,s:a.s,r:b64(a.r.buffer),h:b64(a.h.buffer)}});
 return TPL.replace('/*CFG*/',()=>j2(c)).replace('/*MODELS*/',()=>j2(M)).replace('/*ANIMS*/',()=>j2(X))}

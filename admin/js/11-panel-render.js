@@ -1,14 +1,14 @@
 /* Panel y créditos — créditos de modelos y renderizado del panel de administración */
 let ENT={};
-const nmOf=n=>n.includes('/')?n.split('/')[0]:n.replace(/\.(glb|gltf|zip)$/i,'');
+const nmOf=n=>n.includes('/')?n.split('/')[0]:n.replace(/\.(glb|gltf|zip|pmx|pmd)$/i,'');
 function credit(){}
 let rq=0;const render=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;renderNow()})};
 function renderNow(){st.models.forEach(m=>{m.outline=mg({enabled:false,color:'#000000',thickness:1,strength:2.5,glow:0},m.outline||{})});const op=[...document.querySelectorAll('#P details')].map(d=>d.open);
 $('P').innerHTML=`<h2>Panel de administración</h2>
 <details open><summary>Carpeta de modelos</summary>${FS?`<button data-a="dir">📁 ${dir?'Cambiar carpeta':'Elegir carpeta'}</button>${dir?'<button class="g" data-a="scan">↻ Releer</button>':''}`:'<small>Tu navegador no puede leer carpetas (usa Chrome o Edge). Añade los archivos a mano.</small>'}
-<small>${dir?`Carpeta: ${esc(dir.name)} · ${files.length} modelo(s)`:'Elige la carpeta donde están index.html y tus .glb.'}</small>
+<small>${dir?`Carpeta: ${esc(dir.name)} · ${files.length} modelo(s)`:'Elige la carpeta donde están index.html y tus modelos (.glb o .pmx).'}</small>
 ${files.map(f=>`<div>${esc(f)} <button class="g" data-a="addf" data-n="${esc(f)}">+ Añadir a la escena</button></div>`).join('')}
-<button class="g" data-a="addm">+ Añadir archivo suelto (.glb, .zip, .gltf)</button>
+<button class="g" data-a="addm">+ Añadir archivo suelto (.glb, .zip, .gltf, .pmx + texturas)</button>
 <button class="g" data-a="addg">💃 Añadir animaciones (.gma)</button><small role="status">${nAn()?`💃 ${nAn()} animación(es) de baile disponibles en la lista «Animación» de cada modelo.`:'Animaciones: pon tus .gma en la carpeta «Animaciones» (dentro de la carpeta elegida) o añádelos con el botón.'} ${esc(libMsg)}</small><small id="dst"></small></details>
 <details open><summary>Escena (${st.models.length})</summary><button class="g" data-a="mode" data-m="translate">Mover</button><button class="g" data-a="mode" data-m="rotate">Rotar</button><button class="g" data-a="mode" data-m="scale">Escalar</button>
 <small>Haz clic en un modelo y arrástralo con el gizmo.</small>
