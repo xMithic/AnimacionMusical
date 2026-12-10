@@ -27,7 +27,9 @@ function add(m){
   else fromBuf(buf);
 }
 /* Descarga con progreso (la barra de carga se llena con los bytes reales) */
-async function fetchBuf(u,prog){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status+' · '+u);
+async function fetchBuf(u,prog){let r=window.__pre&&window.__pre[u];if(r){delete window.__pre[u];r=await r}
+  if(!r||!r.ok)r=await fetch(u); /* sin descarga adelantada (o falló): la normal */
+  if(!r.ok)throw new Error('HTTP '+r.status+' · '+u);
   const L=+r.headers.get('content-length')||0;
   if(!r.body||!L){const b=await r.arrayBuffer();prog&&prog({loaded:1,total:1});return b}
   const rd=r.body.getReader(),ch=[];let n=0;
