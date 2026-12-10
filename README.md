@@ -43,7 +43,7 @@ visor3dmusical/
 │   ├── css/                   01-base · 02-lyrics · 03-start-overlay · 04-hud · 05-theme-editorial
 │   └── js/
 │       ├── lyrics.js          Motor de letras (window.LYR)
-│       └── scene/             Escena 3D, en partes numeradas (00-imports … 11-main-loop; 05a-pmx-loader = modelos MMD)
+│       └── scene/             Escena 3D, en partes numeradas (00-imports … 11-main-loop; 05a-pmx-loader = modelos MMD · 05b-skirt-physics = física de pelo/cola/falda)
 │
 └── tools/
     ├── build.mjs              Ensamblador + validación de sintaxis (Node 18+, sin dependencias)
