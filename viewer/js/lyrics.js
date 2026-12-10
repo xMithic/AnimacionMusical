@@ -1,6 +1,6 @@
 /* Motor de letras (window.LYR): reloj, líneas, tarjeta, hitbox editable y audio. Script clásico, se carga antes del módulo 3D. */
 window.LYR=(()=>{
-const $=id=>document.getElementById(id),lyr=$('lyr'),hint=$('mh'),body=$('lyb'),card=$('lcd'),ph=body.querySelector('.ph .tx'),au=new Audio();au.preload='metadata'; /* solo metadatos hasta que el espectador pulse ENTRAR (ahorra datos); startApp() lo sube a 'auto' */
+const $=id=>document.getElementById(id),lyr=$('lyr'),hint=$('mh'),body=$('lyb'),card=$('lcd'),ph=body.querySelector('.ph .tx'),au=window.__au||new Audio();au.preload='metadata'; /* solo metadatos hasta que el espectador pulse ENTRAR (ahorra datos); startApp() lo sube a 'auto' */
 let C=null,sig='',tr=[],cur=-1,curId=null,lines=[],P=[],LD=0,urls={},edit=false,lastPost=0,lrcSig='',li=-1,el=null,drag=null,box=null,lastBox=0,raf=0;
 
 function parse(txt){const out=[];if(/^\s*\[\s*\{/.test(String(txt||''))){try{const a=JSON.parse(txt);if(Array.isArray(a))return a.filter(x=>x&&x.text!=null).map(x=>({t:+x.t||0,text:String(x.text),words:x.words||null})).sort((p,q)=>p.t-q.t)}catch(_){}}for(const raw of String(txt||'').split(/\r?\n/)){const ts=[...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];if(!ts.length)continue;
@@ -191,6 +191,8 @@ function clk(){const c=au.currentTime;if(au.paused||au.ended){ct0=-1;lastOut=c;r
  const p=performance.now();if(c!==ct0){ct0=c;pf0=p}
  let v=c+Math.min((p-pf0)/1000,.12);if(v<lastOut&&lastOut-v<.25)v=lastOut;lastOut=v;return v}
 const pb=$('play-btn');if(pb)pb.onclick=()=>{startApp()};
+/* si ya se tocó ENTRAR mientras la página aún bajaba (script mínimo de template.html), arranca ahora */
+if(window.__enter&&window.__enter.clicked)startApp();
 
 /* Hitbox editable (solo en el panel de administración) */
 function postBox(f){if(!edit||parent===window||!box)return;const n=performance.now();if(!f&&n-lastBox<60)return;lastBox=n;parent.postMessage({k:'lyb',left:box.left,top:box.top,width:box.width,height:box.height},PMO)}
